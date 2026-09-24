@@ -11,13 +11,7 @@ a-layout.new-layout
     a-auto-complete(v-model="filterTraceId" style="width:160px" allow-clear :placeholder="$t('sip.traceIdSearch')" :data="fieldOptions.trace_id" filter-option @focus="fetchFieldOptions('trace_id')" @change="loadFlows" @clear="loadFlows")
     a-input(v-model="filterPayload" style="width:160px" allow-clear :placeholder="$t('sip.payloadSearch')" @press-enter="loadFlows" @clear="loadFlows")
     a-select(v-model="methodFilter" style="width:130px" allow-clear :placeholder="$t('sip.allMethod')" @change="loadFlows")
-      a-option(value="INVITE") INVITE
-      a-option(value="REGISTER") REGISTER
-      a-option(value="OPTIONS") OPTIONS
-      a-option(value="BYE") BYE
-      a-option(value="CANCEL") CANCEL
-      a-option(value="ACK") ACK
-      a-option(value="NOTIFY") NOTIFY
+      a-option(v-for="m in SIP_METHODS" :key="m" :value="m") {{ m }}
     a-button(type="primary" size="small" :loading="flowsLoading" @click="loadFlows")
       template(#icon)
         icon-loading(v-if="flowsLoading" spin)
@@ -597,6 +591,24 @@ a-layout.new-layout
     return m ? parseInt(m[1], 10) : 0
   }
 
+  // RFC 3261 核心方法 + 常见扩展方法（SUBSCRIBE/NOTIFY/PUBLISH 等）
+  const SIP_METHODS = [
+    'INVITE',
+    'ACK',
+    'CANCEL',
+    'BYE',
+    'REGISTER',
+    'OPTIONS',
+    'PRACK',
+    'UPDATE',
+    'SUBSCRIBE',
+    'NOTIFY',
+    'PUBLISH',
+    'MESSAGE',
+    'INFO',
+    'REFER',
+  ]
+
   const METHOD_COLORS: Record<string, string> = {
     INVITE: '#1677ff',
     BYE: '#f5222d',
@@ -608,6 +620,10 @@ a-layout.new-layout
     UPDATE: '#faad14',
     SUBSCRIBE: '#a0d911',
     NOTIFY: '#eb2f96',
+    PUBLISH: '#2f54eb',
+    MESSAGE: '#d4b106',
+    INFO: '#fa541c',
+    REFER: '#9254de',
   }
 
   function msgColor(label: string): string {
