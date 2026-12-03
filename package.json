@@ -1,7 +1,7 @@
 {
   "name": "novoone_dashboard",
   "description": "dashboard for NovoOne",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "private": true,
   "author": "NovoOne",
   "license": "Apache-2.0",
