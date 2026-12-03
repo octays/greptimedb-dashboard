@@ -103,25 +103,34 @@ export function useSqlBuilderHook(options: SqlBuilderHookOptions) {
     const effectiveTimeRanges = specialTimeRanges !== undefined ? specialTimeRanges : timeRangeValues.value
     const effectiveTimestampColumn = builderFormState.tsColumn
 
-    // Process conditions
-    const processedConditions = conditions
-      .filter((condition) => {
-        if (condition.operator === 'Not Exist' || condition.operator === 'Exist') {
-          return condition.field
-        }
-        return condition.field && condition.operator && condition.value
-      })
-      .map((condition, index) => {
-        let conditionStr = singleCondition(condition)
-        // Add relation for conditions after the first one
-        if (index > 0) {
-          conditionStr = `${condition.relation || 'AND'} ${conditionStr}`
-        }
-        return conditionStr
-      })
+    // Process conditions: fold left-to-right, wrapping each combination in
+    // parentheses so SQL's AND-over-OR precedence cannot re-group the user's
+    // filters. Each row's relation applies to the whole filter above it:
+    // [A, B(OR), C(AND)] => ((A OR B) AND C)
+    const activeConditions = conditions.filter((condition) => {
+      if (condition.operator === 'Not Exist' || condition.operator === 'Exist') {
+        return condition.field
+      }
+      return condition.field && condition.operator && condition.value
+    })
 
-    // Add timestamp range condition when timeRanges is provided
-    const timeConditions = [...processedConditions]
+    let combinedCondition = ''
+    activeConditions.forEach((condition, index) => {
+      const conditionStr = singleCondition(condition)
+      if (index === 0) {
+        combinedCondition = conditionStr
+      } else {
+        const relation = condition.relation || 'AND'
+        combinedCondition = `(${combinedCondition} ${relation} ${conditionStr})`
+      }
+    })
+
+    // Add timestamp range condition when timeRanges is provided, ANDed to the
+    // whole condition group so it never binds to a single OR branch
+    const timeConditions: string[] = []
+    if (combinedCondition) {
+      timeConditions.push(combinedCondition)
+    }
     if (effectiveTimeRanges && effectiveTimeRanges.length > 0 && effectiveTimestampColumn) {
       let timeCondition = ''
       if (effectiveTimeRanges[0] && !effectiveTimeRanges[1]) {
